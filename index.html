@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weekly Planner with Classes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    * {
+      font-family: 'DM Sans', sans-serif;
+    }
+    .title-font {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .task-card {
+      transition: all 0.2s ease;
+    }
+    .task-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    .day-column {
+      min-height: 200px;
+    }
+    .calendar-day {
+      transition: all 0.15s ease;
+    }
+    .calendar-day:hover {
+      transform: scale(1.05);
+    }
+    .calendar-day.selected {
+      ring: 3px;
+    }
+    .modal-overlay {
+      animation: fadeIn 0.2s ease;
+    }
+    .class-card {
+      transition: all 0.3s ease;
+      border-left: 4px solid;
+    }
+    .class-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+    .tab-button {
+      transition: all 0.2s ease;
+    }
+    .tab-button.active {
+      background-color: rgba(139, 92, 246, 0.3);
+      border-color: rgb(139, 92, 246);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-content {
+      animation: slideUp 0.3s ease;
+    }
+    .toast {
+      animation: slideUp 0.3s ease;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.1);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.3);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255,255,255,0.5);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-slate-900 text-white overflow-auto">
+  <div id="app" class="h-full w-full p-4 md:p-6"><!-- Header with tabs -->
+   <header class="mb-6">
+    <h1 id="board-title" class="title-font text-3xl md:text-4xl font-bold bg-gradient-to-r from-violet-400 to-pink-400 bg-clip-text text-transparent">Mi Planificador Semanal</h1><!-- Tab Navigation -->
+    <div class="flex gap-2 mt-4 border-b border-slate-700"><button id="tab-planner" class="tab-button px-4 py-3 font-medium border-b-2 border-transparent hover:border-violet-500 transition-colors flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+      </svg> Planificador </button> <button id="tab-classes" class="tab-button px-4 py-3 font-medium border-b-2 border-transparent hover:border-violet-500 transition-colors flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C6.5 6.253 2 10.998 2 17s4.5 10.747 10 10.747c5.5 0 10-4.998 10-10.747S17.5 6.253 12 6.253z" />
+      </svg> Mis Clases </button>
+    </div>
+   </header><!-- Planner View -->
+   <div id="planner-view" class="space-y-6">
+    <div class="flex flex-col lg:flex-row gap-6"><!-- Weekly Planner -->
+     <div class="flex-1">
+      <div class="bg-slate-800/50 rounded-2xl p-4 backdrop-blur border border-slate-700/50">
+       <div class="flex items-center justify-between mb-4">
+        <h2 class="title-font text-xl font-semibold text-white flex items-center gap-2">
+         <svg class="w-5 h-5 text-violet-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+         </svg> Planificador Semanal</h2><button id="add-task-btn" class="bg-violet-500 hover:bg-violet-600 text-white px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+         </svg> Nueva Tarea </button>
+       </div><!-- Week Navigation -->
+       <div class="flex items-center justify-between mb-4"><button id="prev-week" class="p-2 hover:bg-slate-700 rounded-lg transition-colors">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+         </svg></button> <span id="week-range" class="text-slate-300 font-medium"></span> <button id="next-week" class="p-2 hover:bg-slate-700 rounded-lg transition-colors">
+         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+         </svg></button>
+       </div><!-- Days Grid -->
+       <div id="week-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3"><!-- Days will be rendered here -->
+       </div>
+      </div>
+     </div><!-- Calendar -->
+     <div class="lg:w-80">
+      <div class="bg-slate-800/50 rounded-2xl p-4 backdrop-blur border border-slate-700/50">
+       <h2 class="title-font text-xl font-semibold text-white flex items-center gap-2 mb-4">
+        <svg class="w-5 h-5 text-pink-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg> Calendario</h2><!-- Month Navigation -->
+       <div class="flex items-center justify-between mb-4"><button id="prev-month" class="p-2 hover:bg-slate-700 rounded-lg transition-colors">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+         </svg></button> <span id="month-year" class="text-white font-semibold"></span> <button id="next-month" class="p-2 hover:bg-slate-700 rounded-lg transition-colors">
+         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+         </svg></button>
+       </div><!-- Calendar Grid -->
+       <div class="grid grid-cols-7 gap-1 mb-2">
+        <div class="text-center text-xs text-slate-500 py-1">
+         Lu
+        </div>
+        <div class="text-center text-xs text-slate-500 py-1">
+         Ma
+        </div>
+        <div class="text-center text-xs text-slate-500 py-1">
+         Mi
+        </div>
+        <div class="text-center text-xs text-slate-500 py-1">
+         Ju
+        </div>
+        <div class="text-center text-xs text-slate-500 py-1">
+         Vi
+        </div>
+        <div class="text-center text-xs text-slate-500 py-1">
+         Sá
+        </div>
+        <div class="text-center text-xs text-slate-500 py-1">
+         Do
+        </div>
+       </div>
+       <div id="calendar-grid" class="grid grid-cols-7 gap-1"><!-- Calendar days will be rendered here -->
+       </div><!-- Selected Day Tasks -->
+       <div id="selected-day-tasks" class="mt-4 pt-4 border-t border-slate-700">
+        <h3 id="selected-day-title" class="text-sm font-medium text-slate-400 mb-3">Selecciona un día</h3>
+        <div id="day-tasks-list" class="space-y-2 max-h-48 overflow-y-auto"><!-- Tasks for selected day -->
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div><!-- Classes View -->
+   <div id="classes-view" class="hidden space-y-6">
+    <div class="flex items-center justify-between">
+     <h2 class="title-font text-2xl font-bold text-white">Mis Clases</h2><button id="add-class-btn" class="bg-gradient-to-r from-violet-500 to-pink-500 hover:from-violet-600 hover:to-pink-600 text-white px-6 py-3 rounded-xl font-medium transition-all flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg> Nueva Clase </button>
+    </div><!-- Classes Grid -->
+    <div id="classes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"><!-- Classes will be rendered here -->
+    </div>
+   </div>
+  </div><!-- Add/Edit Task Modal -->
+  <div id="task-modal" class="hidden fixed inset-0 z-50">
+   <div class="modal-overlay absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+   <div class="relative h-full flex items-center justify-center p-4">
+    <div class="modal-content bg-slate-800 rounded-2xl p-6 w-full max-w-md border border-slate-700 shadow-2xl">
+     <h3 id="modal-title" class="title-font text-xl font-bold text-white mb-4">Nueva Tarea</h3>
+     <form id="task-form" class="space-y-4"><input type="hidden" id="task-id">
+      <div><label for="task-title" class="block text-sm font-medium text-slate-300 mb-1">Título de la tarea</label> <input type="text" id="task-title" required class="w-full bg-slate-700 border border-slate-600 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="Ej: Estudiar matemáticas">
+      </div>
+      <div><label for="task-class" class="block text-sm font-medium text-slate-300 mb-1">Nombre de la clase</label> <input type="text" id="task-class" class="w-full bg-slate-700 border border-slate-600 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="Ej: Matemáticas Avanzadas">
+      </div>
+      <div><label for="task-link" class="block text-sm font-medium text-slate-300 mb-1">Enlace a la clase</label> <input type="url" id="task-link" class="w-full bg-slate-700 border border-slate-600 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="https://meet.google.com/...">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+       <div><label for="task-date" class="block text-sm font-medium text-slate-300 mb-1">Fecha</label> <input type="date" id="task-date" required class="w-full bg-slate-700 border border-slate-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+       </div>
+       <div><label for="task-time" class="block text-sm font-medium text-slate-300 mb-1">Hora</label> <input type="time" id="task-time" class="w-full bg-slate-700 border border-slate-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+       </div>
+      </div>
+      <div><label class="block text-sm font-medium text-slate-300 mb-2">Color</label>
+       <div class="flex gap-2"><button type="button" data-color="#8b5cf6" class="color-btn w-8 h-8 rounded-full bg-violet-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-color="#ec4899" class="color-btn w-8 h-8 rounded-full bg-pink-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-color="#06b6d4" class="color-btn w-8 h-8 rounded-full bg-cyan-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-color="#10b981" class="color-btn w-8 h-8 rounded-full bg-emerald-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-color="#f59e0b" class="color-btn w-8 h-8 rounded-full bg-amber-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-color="#ef4444" class="color-btn w-8 h-8 rounded-full bg-red-500 ring-2 ring-transparent hover:ring-white transition-all"></button>
+       </div>
+      </div>
+      <div class="flex gap-3 pt-2"><button type="button" id="cancel-btn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white px-4 py-3 rounded-xl font-medium transition-all">Cancelar</button> <button type="submit" id="save-btn" class="flex-1 bg-violet-500 hover:bg-violet-600 text-white px-4 py-3 rounded-xl font-medium transition-all">Guardar</button>
+      </div>
+     </form>
+    </div>
+   </div>
+  </div><!-- Add/Edit Class Modal -->
+  <div id="class-modal" class="hidden fixed inset-0 z-50">
+   <div class="modal-overlay absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+   <div class="relative h-full flex items-center justify-center p-4">
+    <div class="modal-content bg-slate-800 rounded-2xl p-6 w-full max-w-4xl border border-slate-700 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
+     <h3 id="class-modal-title" class="title-font text-xl font-bold text-white mb-4">Nueva Clase</h3><!-- Tab Navigation for Edit -->
+     <div class="flex gap-2 mb-4 border-b border-slate-700"><button id="edit-tab-info" class="edit-tab-btn px-4 py-2 text-sm font-medium border-b-2 border-violet-500 text-violet-400">Información</button> <button id="edit-tab-document" class="edit-tab-btn px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white">Documento</button> <button id="edit-tab-tasks" class="edit-tab-btn px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white">Tareas</button>
+     </div>
+     <form id="class-form" class="overflow-y-auto flex-1 space-y-4"><input type="hidden" id="class-id"> <!-- Info Tab -->
+      <div id="edit-info-content" class="space-y-4">
+       <div><label for="class-name" class="block text-sm font-medium text-slate-300 mb-1">Nombre de la clase</label> <input type="text" id="class-name" required class="w-full bg-slate-700 border border-slate-600 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500" placeholder="Ej: Matemáticas Avanzadas">
+       </div>
+       <div><label for="class-description" class="block text-sm font-medium text-slate-300 mb-1">Descripción</label> <textarea id="class-description" rows="3" class="w-full bg-slate-700 border border-slate-600 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none" placeholder="Describe tu clase..."></textarea>
+       </div>
+       <div><label class="block text-sm font-medium text-slate-300 mb-2">Color de identificación</label>
+        <div class="flex gap-2"><button type="button" data-class-color="#8b5cf6" class="class-color-btn w-8 h-8 rounded-full bg-violet-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-class-color="#ec4899" class="class-color-btn w-8 h-8 rounded-full bg-pink-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-class-color="#06b6d4" class="class-color-btn w-8 h-8 rounded-full bg-cyan-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-class-color="#10b981" class="class-color-btn w-8 h-8 rounded-full bg-emerald-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-class-color="#f59e0b" class="class-color-btn w-8 h-8 rounded-full bg-amber-500 ring-2 ring-transparent hover:ring-white transition-all"></button> <button type="button" data-class-color="#ef4444" class="class-color-btn w-8 h-8 rounded-full bg-red-500 ring-2 ring-transparent hover:ring-white transition-all"></button>
+        </div>
+       </div>
+      </div><!-- Document Tab -->
+      <div id="edit-document-content" class="hidden">
+       <div><label for="class-content" class="block text-sm font-medium text-slate-300 mb-1">Contenido de la clase</label>
+        <div class="text-xs text-slate-400 mb-2">
+         Escribe aquí todo el material, notas y conceptos de tu clase
+        </div><textarea id="class-content" rows="12" class="w-full bg-slate-700 border border-slate-600 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none font-mono text-sm" placeholder="Tema 1: ...
+- Concepto importante
+- Definición
+
+Tema 2: ..."></textarea>
+       </div>
+      </div><!-- Tasks Tab -->
+      <div id="edit-tasks-content" class="hidden space-y-4">
+       <div class="flex items-center justify-between">
+        <h4 class="text-sm font-medium text-slate-300">Tareas y Actividades</h4><button type="button" id="add-class-task-btn" class="text-violet-400 hover:text-violet-300 text-sm font-medium transition-colors">+ Añadir tarea</button>
+       </div>
+       <div id="class-tasks-input-list" class="space-y-3"><!-- Task items will be added here -->
+       </div>
+      </div>
+     </form>
+     <div class="flex gap-3 mt-6 pt-4 border-t border-slate-700"><button type="button" id="cancel-class-btn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white px-4 py-3 rounded-xl font-medium transition-all">Cancelar</button> <button type="submit" id="save-class-btn" class="flex-1 bg-violet-500 hover:bg-violet-600 text-white px-4 py-3 rounded-xl font-medium transition-all">Guardar Clase</button>
+     </div>
+    </div>
+   </div>
+  </div><!-- View Class Modal -->
+  <div id="view-class-modal" class="hidden fixed inset-0 z-50">
+   <div class="modal-overlay absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+   <div class="relative h-full flex items-center justify-center p-4">
+    <div class="modal-content bg-slate-800 rounded-2xl p-6 w-full max-w-4xl border border-slate-700 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col">
+     <div class="flex items-start justify-between mb-4">
+      <h3 id="view-class-title" class="title-font text-2xl font-bold text-white"></h3><button id="close-view-class" class="p-2 hover:bg-slate-700 rounded-lg transition-colors shrink-0">
+       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+       </svg></button>
+     </div><!-- Tab Navigation for View -->
+     <div class="flex gap-2 mb-4 border-b border-slate-700"><button id="view-tab-document" class="view-tab-btn px-4 py-2 text-sm font-medium border-b-2 border-violet-500 text-violet-400">Documento</button> <button id="view-tab-tasks" class="view-tab-btn px-4 py-2 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white">Tareas</button>
+     </div>
+     <div class="overflow-y-auto flex-1 space-y-6"><!-- Document View -->
+      <div id="document-view">
+       <div>
+        <h4 class="text-sm font-medium text-slate-400 mb-2">Descripción</h4>
+        <p id="view-class-description" class="text-slate-300"></p>
+       </div>
+       <div class="mt-6">
+        <h4 class="text-sm font-medium text-slate-400 mb-2">Contenido de la clase</h4>
+        <div id="view-class-content-text" class="bg-slate-700/50 rounded-lg p-4 text-slate-300 whitespace-pre-wrap max-h-96 overflow-y-auto border border-slate-600"></div>
+       </div>
+      </div><!-- Tasks View -->
+      <div id="tasks-view" class="hidden">
+       <div class="space-y-3">
+        <div id="class-tasks-list"><!-- Tasks will be rendered here -->
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="flex gap-3 mt-6 pt-4 border-t border-slate-700"><button id="edit-class-btn" class="flex-1 bg-violet-500 hover:bg-violet-600 text-white px-4 py-3 rounded-xl font-medium transition-all">Editar</button> <button id="delete-class-btn" class="flex-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 px-4 py-3 rounded-xl font-medium transition-all">Eliminar</button>
+     </div>
+    </div>
+   </div>
+  </div><!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50">
+   <div class="modal-overlay absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+   <div class="relative h-full flex items-center justify-center p-4">
+    <div class="modal-content bg-slate-800 rounded-2xl p-6 w-full max-w-sm border border-slate-700 shadow-2xl text-center">
+     <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+      <svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+     </div>
+     <h3 class="title-font text-xl font-bold text-white mb-2">¿Eliminar?</h3>
+     <p id="delete-message" class="text-slate-400 mb-6">Esta acción no se puede deshacer.</p>
+     <div class="flex gap-3"><button id="cancel-delete-btn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white px-4 py-3 rounded-xl font-medium transition-all">Cancelar</button> <button id="confirm-delete-btn" class="flex-1 bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-xl font-medium transition-all">Eliminar</button>
+     </div>
+    </div>
+   </div>
+  </div><!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50">
+   <div class="toast bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 shadow-lg flex items-center gap-3">
+    <div id="toast-icon" class="w-5 h-5"></div><span id="toast-message" class="text-white text-sm"></span>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      board_title: 'Mi Planificador Semanal',
+      week_label: 'Esta Semana',
+      primary_color: '#8b5cf6',
+      secondary_color: '#1e293b',
+      text_color: '#ffffff',
+      accent_color: '#ec4899',
+      surface_color: '#334155'
+    };
+
+    // State
+    let tasks = [];
+    let classes = [];
+    let currentWeekStart = getWeekStart(new Date());
+    let currentMonth = new Date();
+    let selectedDate = null;
+    let selectedColor = '#8b5cf6';
+    let selectedClassColor = '#8b5cf6';
+    let taskToDelete = null;
+    let itemToDelete = null;
+    let deleteType = null;
+    let currentViewClassId = null;
+    let classTasksTemp = []; // Temporary storage for class tasks during editing
+    let isLoading = false;
+
+    // Day names
+    const dayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+    // Helper functions
+    function getWeekStart(date) {
+      const d = new Date(date);
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      return new Date(d.setDate(diff));
+    }
+
+    function formatDate(date) {
+      return date.toISOString().split('T')[0];
+    }
+
+    function formatDisplayDate(dateStr) {
+      const date = new Date(dateStr + 'T00:00:00');
+      return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    }
+
+    function getTasksForDate(dateStr) {
+      return tasks.filter(t => t.date === dateStr);
+    }
+
+    // Render functions
+    function renderWeekGrid() {
+      const grid = document.getElementById('week-grid');
+      const weekEnd = new Date(currentWeekStart);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      
+      document.getElementById('week-range').textContent = 
+        `${currentWeekStart.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} - ${weekEnd.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+
+      grid.innerHTML = '';
+      
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(currentWeekStart);
+        date.setDate(date.getDate() + i);
+        const dateStr = formatDate(date);
+        const dayTasks = getTasksForDate(dateStr);
+        const isToday = formatDate(new Date()) === dateStr;
+
+        const dayEl = document.createElement('div');
+        dayEl.className = `day-column bg-slate-700/30 rounded-xl p-3 ${isToday ? 'ring-2 ring-violet-500' : ''}`;
+        dayEl.innerHTML = `
+          <div class="text-center mb-3">
+            <div class="text-xs text-slate-400 uppercase">${dayNames[i]}</div>
+            <div class="text-lg font-bold ${isToday ? 'text-violet-400' : 'text-white'}">${date.getDate()}</div>
+          </div>
+          <div class="space-y-2 task-list" data-date="${dateStr}">
+            ${dayTasks.map(task => renderTaskCard(task)).join('')}
+          </div>
+          <button class="add-day-task w-full mt-2 py-2 rounded-lg border-2 border-dashed border-slate-600 text-slate-500 hover:border-violet-500 hover:text-violet-400 transition-all text-sm" data-date="${dateStr}">
+            + Añadir
+          </button>
+        `;
+        grid.appendChild(dayEl);
+      }
+
+      // Add event listeners for day add buttons
+      document.querySelectorAll('.add-day-task').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const date = e.target.dataset.date;
+          openTaskModal(null, date);
+        });
+      });
+
+      // Add event listeners for task cards
+      attachTaskListeners();
+    }
+
+    function renderTaskCard(task) {
+      const hasLink = task.class_link && task.class_link.trim() !== '';
+      return `
+        <div class="task-card bg-slate-800 rounded-lg p-2 cursor-pointer border-l-4" style="border-color: ${task.color || '#8b5cf6'}" data-id="${task.__backendId}">
+          <div class="flex items-start justify-between gap-1">
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-medium text-white truncate ${task.completed ? 'line-through opacity-50' : ''}">${task.title}</div>
+              ${task.class_name ? `<div class="text-xs text-slate-400 truncate">${task.class_name}</div>` : ''}
+              ${task.time ? `<div class="text-xs text-slate-500 mt-1">🕐 ${task.time}</div>` : ''}
+            </div>
+            ${hasLink ? `
+              <a href="${task.class_link}" target="_blank" rel="noopener noreferrer" class="class-link p-1 hover:bg-violet-500/20 rounded transition-colors" title="Ir a la clase" onclick="event.stopPropagation()">
+                <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                </svg>
+              </a>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function attachTaskListeners() {
+      document.querySelectorAll('.task-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.class-link')) return;
+          const taskId = card.dataset.id;
+          const task = tasks.find(t => t.__backendId === taskId);
+          if (task) openTaskModal(task);
+        });
+      });
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const year = currentMonth.getFullYear();
+      const month = currentMonth.getMonth();
+      
+      document.getElementById('month-year').textContent = `${monthNames[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      let startDay = firstDay.getDay() - 1;
+      if (startDay < 0) startDay = 6;
+
+      grid.innerHTML = '';
+
+      // Empty cells before first day
+      for (let i = 0; i < startDay; i++) {
+        grid.innerHTML += '<div></div>';
+      }
+
+      // Days of month
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const date = new Date(year, month, day);
+        const dateStr = formatDate(date);
+        const dayTasks = getTasksForDate(dateStr);
+        const isToday = formatDate(new Date()) === dateStr;
+        const isSelected = selectedDate === dateStr;
+
+        const dayEl = document.createElement('button');
+        dayEl.className = `calendar-day aspect-square rounded-lg flex flex-col items-center justify-center text-sm relative
+          ${isToday ? 'bg-violet-500 text-white font-bold' : 'hover:bg-slate-700 text-slate-300'}
+          ${isSelected ? 'ring-2 ring-pink-500' : ''}`;
+        dayEl.dataset.date = dateStr;
+        
+        dayEl.innerHTML = `
+          ${day}
+          ${dayTasks.length > 0 ? `<div class="absolute bottom-1 flex gap-0.5">
+            ${dayTasks.slice(0, 3).map(t => `<div class="w-1 h-1 rounded-full" style="background: ${t.color || '#8b5cf6'}"></div>`).join('')}
+          </div>` : ''}
+        `;
+
+        dayEl.addEventListener('click', () => selectCalendarDay(dateStr));
+        grid.appendChild(dayEl);
+      }
+    }
+
+    function selectCalendarDay(dateStr) {
+      selectedDate = dateStr;
+      renderCalendar();
+      renderSelectedDayTasks();
+    }
+
+    function renderSelectedDayTasks() {
+      const container = document.getElementById('day-tasks-list');
+      const title = document.getElementById('selected-day-title');
+
+      if (!selectedDate) {
+        title.textContent = 'Selecciona un día';
+        container.innerHTML = '<p class="text-slate-500 text-sm">Haz clic en un día del calendario</p>';
+        return;
+      }
+
+      const dayTasks = getTasksForDate(selectedDate);
+      const date = new Date(selectedDate + 'T00:00:00');
+      title.textContent = `Tareas del ${date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+
+      if (dayTasks.length === 0) {
+        container.innerHTML = `
+          <p class="text-slate-500 text-sm mb-2">No hay tareas para este día</p>
+          <button class="add-selected-day-task text-violet-400 hover:text-violet-300 text-sm font-medium transition-colors">+ Añadir tarea</button>
+        `;
+        document.querySelector('.add-selected-day-task')?.addEventListener('click', () => openTaskModal(null, selectedDate));
+        return;
+      }
+
+      container.innerHTML = dayTasks.map(task => `
+        <div class="flex items-center gap-2 p-2 bg-slate-700/50 rounded-lg group">
+          <button class="toggle-complete shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${task.completed ? 'bg-emerald-500 border-emerald-500' : 'border-slate-500 hover:border-violet-500'}" data-id="${task.__backendId}">
+            ${task.completed ? '<svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm text-white truncate ${task.completed ? 'line-through opacity-50' : ''}">${task.title}</div>
+            ${task.time ? `<div class="text-xs text-slate-500">${task.time}</div>` : ''}
+          </div>
+          ${task.class_link ? `
+            <a href="${task.class_link}" target="_blank" rel="noopener noreferrer" class="p-1 hover:bg-violet-500/20 rounded transition-colors" title="Ir a la clase">
+              <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+              </svg>
+            </a>
+          ` : ''}
+          <button class="delete-task p-1 opacity-0 group-hover:opacity-100 hover:bg-red-500/20 rounded transition-all" data-id="${task.__backendId}">
+            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+          </button>
+        </div>
+      `).join('');
+
+      // Attach listeners
+      container.querySelectorAll('.toggle-complete').forEach(btn => {
+        btn.addEventListener('click', () => toggleTaskComplete(btn.dataset.id));
+      });
+
+      container.querySelectorAll('.delete-task').forEach(btn => {
+        btn.addEventListener('click', () => openDeleteModal('task', btn.dataset.id));
+      });
+    }
+
+    function renderClasses() {
+      const grid = document.getElementById('classes-grid');
+
+      if (classes.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12">
+            <svg class="w-16 h-16 text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C6.5 6.253 2 10.998 2 17s4.5 10.747 10 10.747c5.5 0 10-4.998 10-10.747S17.5 6.253 12 6.253z"/>
+            </svg>
+            <p class="text-slate-400 text-lg">Aún no has creado ninguna clase</p>
+            <button id="add-from-empty" class="mt-4 text-violet-400 hover:text-violet-300 font-medium transition-colors">+ Crear tu primera clase</button>
+          </div>
+        `;
+        document.getElementById('add-from-empty')?.addEventListener('click', openClassModal);
+        return;
+      }
+
+      grid.innerHTML = classes.map(cls => `
+        <div class="class-card bg-slate-800/50 rounded-2xl p-5 border border-slate-700/50 backdrop-blur cursor-pointer" style="border-left-color: ${cls.class_color || '#8b5cf6'}" data-id="${cls.__backendId}">
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex-1">
+              <h3 class="title-font text-lg font-bold text-white">${cls.class_name}</h3>
+              ${cls.class_description ? `<p class="text-sm text-slate-400 mt-1 line-clamp-2">${cls.class_description}</p>` : ''}
+            </div>
+            <div class="w-3 h-3 rounded-full shrink-0 ml-2" style="background: ${cls.class_color || '#8b5cf6'}"></div>
+          </div>
+
+          ${cls.class_content ? `
+            <div class="mb-3 text-xs">
+              <span class="inline-block bg-violet-500/20 text-violet-300 px-2 py-1 rounded">Contenido</span>
+            </div>
+          ` : ''}
+
+          ${cls.class_tasks ? `
+            <div class="mb-3 text-xs">
+              <span class="inline-block bg-pink-500/20 text-pink-300 px-2 py-1 rounded">Tareas</span>
+            </div>
+          ` : ''}
+
+          <p class="text-xs text-slate-500">Haz clic para ver más</p>
+        </div>
+      `).join('');
+
+      // Attach listeners
+      document.querySelectorAll('.class-card').forEach(card => {
+        card.addEventListener('click', () => viewClass(card.dataset.id));
+      });
+    }
+
+    // Modal functions
+    function openTaskModal(task = null, date = null) {
+      const modal = document.getElementById('task-modal');
+      const title = document.getElementById('modal-title');
+
+      title.textContent = task ? 'Editar Tarea' : 'Nueva Tarea';
+      
+      // Reset form
+      document.getElementById('task-form').reset();
+      
+      document.getElementById('task-id').value = task?.__backendId || '';
+      document.getElementById('task-title').value = task?.title || '';
+      document.getElementById('task-class').value = task?.class_name || '';
+      document.getElementById('task-link').value = task?.class_link || '';
+      document.getElementById('task-date').value = task?.date || date || formatDate(new Date());
+      document.getElementById('task-time').value = task?.time || '';
+      
+      selectedColor = task?.color || '#8b5cf6';
+      updateColorSelection();
+
+      modal.classList.remove('hidden');
+      document.getElementById('task-title').focus();
+    }
+
+    function closeTaskModal() {
+      document.getElementById('task-modal').classList.add('hidden');
+    }
+
+    function openClassModal(classItem = null) {
+      const modal = document.getElementById('class-modal');
+      const title = document.getElementById('class-modal-title');
+
+      title.textContent = classItem ? 'Editar Clase' : 'Nueva Clase';
+      
+      document.getElementById('class-id').value = classItem?.__backendId || '';
+      document.getElementById('class-name').value = classItem?.class_name || '';
+      document.getElementById('class-description').value = classItem?.class_description || '';
+      document.getElementById('class-content').value = classItem?.class_content || '';
+      
+      selectedClassColor = classItem?.class_color || '#8b5cf6';
+      updateClassColorSelection();
+
+      // Load class tasks
+      if (classItem?.__backendId) {
+        classTasksTemp = tasks.filter(t => t.class_id === classItem.__backendId) || [];
+      } else {
+        classTasksTemp = [];
+      }
+      renderClassTasksInput();
+
+      // Reset tab to info
+      switchEditTab('info');
+
+      modal.classList.remove('hidden');
+    }
+
+    function switchEditTab(tabName) {
+      document.querySelectorAll('.edit-tab-btn').forEach(btn => {
+        btn.classList.remove('border-violet-500', 'text-violet-400');
+        btn.classList.add('border-transparent', 'text-slate-400');
+      });
+
+      document.querySelectorAll('[id^="edit-"][id$="-content"]').forEach(el => {
+        el.classList.add('hidden');
+      });
+
+      const btn = document.getElementById(`edit-tab-${tabName}`);
+      const content = document.getElementById(`edit-${tabName}-content`);
+      
+      if (btn && content) {
+        btn.classList.add('border-violet-500', 'text-violet-400');
+        btn.classList.remove('border-transparent', 'text-slate-400');
+        content.classList.remove('hidden');
+      }
+    }
+
+    function switchViewTab(tabName) {
+      document.querySelectorAll('.view-tab-btn').forEach(btn => {
+        btn.classList.remove('border-violet-500', 'text-violet-400');
+        btn.classList.add('border-transparent', 'text-slate-400');
+      });
+
+      document.querySelectorAll('#document-view, #tasks-view').forEach(el => {
+        el.classList.add('hidden');
+      });
+
+      const btn = document.getElementById(`view-tab-${tabName}`);
+      const content = document.getElementById(`${tabName}-view`);
+      
+      if (btn && content) {
+        btn.classList.add('border-violet-500', 'text-violet-400');
+        btn.classList.remove('border-transparent', 'text-slate-400');
+        content.classList.remove('hidden');
+      }
+    }
+
+    function renderClassTasksInput() {
+      const container = document.getElementById('class-tasks-input-list');
+      
+      if (classTasksTemp.length === 0) {
+        container.innerHTML = '<p class="text-slate-500 text-sm">No hay tareas. Usa el botón "Añadir tarea" para crear una.</p>';
+        return;
+      }
+
+      container.innerHTML = classTasksTemp.map((task, idx) => `
+        <div class="bg-slate-700/50 rounded-lg p-4 border border-slate-600 space-y-3">
+          <div class="flex items-start justify-between">
+            <div class="text-white font-medium flex-1">${task.title || 'Tarea sin nombre'}</div>
+            <button type="button" class="remove-class-task p-1 hover:bg-red-500/20 rounded transition-colors" data-index="${idx}">
+              <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <div>
+              <span class="text-slate-400">Fecha:</span>
+              <div class="text-white">${task.task_date || '—'}</div>
+            </div>
+            <div>
+              <span class="text-slate-400">Hora:</span>
+              <div class="text-white">${task.task_time || '—'}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.remove-class-task').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const idx = parseInt(btn.dataset.index);
+          classTasksTemp.splice(idx, 1);
+          renderClassTasksInput();
+        });
+      });
+    }
+
+    function addClassTaskModal() {
+      const taskName = prompt('Nombre de la tarea:');
+      if (!taskName) return;
+
+      const taskDate = prompt('Fecha (YYYY-MM-DD):');
+      if (!taskDate) return;
+
+      const taskTime = prompt('Hora (HH:MM) - opcional:') || '';
+
+      const newTask = {
+        title: taskName,
+        task_name: taskName,
+        task_date: taskDate,
+        task_time: taskTime,
+        class_id: document.getElementById('class-id').value || 'new',
+        color: selectedClassColor,
+        date: taskDate,
+        time: taskTime,
+        completed: false
+      };
+
+      classTasksTemp.push(newTask);
+      renderClassTasksInput();
+    }
+
+    function closeClassModal() {
+      document.getElementById('class-modal').classList.add('hidden');
+    }
+
+    function viewClass(classId) {
+      const classItem = classes.find(c => c.__backendId === classId);
+      if (!classItem) return;
+
+      currentViewClassId = classId;
+      document.getElementById('view-class-title').textContent = classItem.class_name;
+      document.getElementById('view-class-description').textContent = classItem.class_description || 'Sin descripción';
+      document.getElementById('view-class-content-text').textContent = classItem.class_content || 'Sin contenido añadido';
+      
+      // Render tasks for this class
+      const classTasks = tasks.filter(t => t.class_id === classId);
+      renderClassTasksList(classTasks);
+
+      document.getElementById('view-class-modal').classList.remove('hidden');
+    }
+
+    function renderClassTasksList(classTasks) {
+      const list = document.getElementById('class-tasks-list');
+      
+      if (classTasks.length === 0) {
+        list.innerHTML = '<p class="text-slate-500 text-sm">No hay tareas para esta clase</p>';
+        return;
+      }
+
+      list.innerHTML = classTasks.map(task => `
+        <div class="bg-slate-700/50 rounded-lg p-3 border-l-4" style="border-color: ${task.color || '#8b5cf6'}">
+          <div class="flex items-start justify-between">
+            <div class="flex-1">
+              <h5 class="text-white font-medium">${task.title}</h5>
+              <div class="flex items-center gap-2 mt-2 text-xs text-slate-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                ${task.date}
+              </div>
+              ${task.time ? `
+                <div class="flex items-center gap-2 mt-1 text-xs text-slate-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  ${task.time}
+                </div>
+              ` : ''}
+            </div>
+            <button class="delete-task-btn p-1 hover:bg-red-500/20 rounded transition-colors" data-id="${task.__backendId}">
+              <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      // Attach delete listeners
+      list.querySelectorAll('.delete-task-btn').forEach(btn => {
+        btn.addEventListener('click', () => openDeleteModal('task', btn.dataset.id));
+      });
+    }
+
+    function closeViewClassModal() {
+      document.getElementById('view-class-modal').classList.add('hidden');
+      currentViewClassId = null;
+    }
+
+    function updateColorSelection() {
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.classList.toggle('ring-white', btn.dataset.color === selectedColor);
+      });
+    }
+
+    function updateClassColorSelection() {
+      document.querySelectorAll('.class-color-btn').forEach(btn => {
+        btn.classList.toggle('ring-white', btn.dataset.classColor === selectedClassColor);
+      });
+    }
+
+    function openDeleteModal(type, itemId) {
+      deleteType = type;
+      itemToDelete = itemId;
+      const message = type === 'task' ? '¿Eliminar esta tarea?' : '¿Eliminar esta clase?';
+      document.getElementById('delete-message').textContent = message + ' Esta acción no se puede deshacer.';
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      deleteType = null;
+      itemToDelete = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    // Toast notifications
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const msg = document.getElementById('toast-message');
+
+      msg.textContent = message;
+      icon.innerHTML = type === 'success' 
+        ? '<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>'
+        : '<svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // Data operations
+    async function saveTask(e) {
+      e.preventDefault();
+      if (isLoading) return;
+
+      if (tasks.length >= 999 && !document.getElementById('task-id').value) {
+        showToast('Límite de 999 tareas alcanzado', 'error');
+        return;
+      }
+
+      isLoading = true;
+      document.getElementById('save-btn').textContent = 'Guardando...';
+      document.getElementById('save-btn').disabled = true;
+
+      const taskData = {
+        title: document.getElementById('task-title').value,
+        class_name: document.getElementById('task-class').value,
+        class_link: document.getElementById('task-link').value,
+        date: document.getElementById('task-date').value,
+        time: document.getElementById('task-time').value,
+        color: selectedColor,
+        completed: false
+      };
+
+      const taskId = document.getElementById('task-id').value;
+      let result;
+
+      if (taskId) {
+        const existingTask = tasks.find(t => t.__backendId === taskId);
+        if (existingTask) {
+          result = await window.dataSdk.update({ ...existingTask, ...taskData });
+        }
+      } else {
+        result = await window.dataSdk.create(taskData);
+      }
+
+      isLoading = false;
+      document.getElementById('save-btn').textContent = 'Guardar';
+      document.getElementById('save-btn').disabled = false;
+
+      if (result?.isOk) {
+        showToast(taskId ? 'Tarea actualizada' : 'Tarea creada');
+        closeTaskModal();
+      } else {
+        showToast('Error al guardar la tarea', 'error');
+      }
+    }
+
+    async function saveClass(e) {
+      e.preventDefault();
+      if (isLoading) return;
+
+      if (classes.length >= 999 && !document.getElementById('class-id').value) {
+        showToast('Límite de 999 clases alcanzado', 'error');
+        return;
+      }
+
+      isLoading = true;
+      document.getElementById('save-class-btn').textContent = 'Guardando...';
+      document.getElementById('save-class-btn').disabled = true;
+
+      const classId = document.getElementById('class-id').value;
+      const classData = {
+        class_name: document.getElementById('class-name').value,
+        class_description: document.getElementById('class-description').value,
+        class_color: selectedClassColor,
+        class_content: document.getElementById('class-content').value,
+        created_date: formatDate(new Date())
+      };
+
+      let result;
+
+      if (classId) {
+        const existingClass = classes.find(c => c.__backendId === classId);
+        if (existingClass) {
+          result = await window.dataSdk.update({ ...existingClass, ...classData });
+        }
+      } else {
+        result = await window.dataSdk.create(classData);
+      }
+
+      if (result?.isOk) {
+        // Save or update class tasks
+        for (const classTask of classTasksTemp) {
+          if (!classTask.__backendId) {
+            // New task
+            await window.dataSdk.create({
+              title: classTask.title,
+              task_name: classTask.task_name,
+              task_date: classTask.task_date,
+              task_time: classTask.task_time,
+              class_id: classId || 'new',
+              color: classTask.color,
+              date: classTask.task_date,
+              time: classTask.task_time,
+              completed: false
+            });
+          }
+        }
+      }
+
+      isLoading = false;
+      document.getElementById('save-class-btn').textContent = 'Guardar Clase';
+      document.getElementById('save-class-btn').disabled = false;
+
+      if (result?.isOk) {
+        showToast(classId ? 'Clase actualizada' : 'Clase creada');
+        closeClassModal();
+      } else {
+        showToast('Error al guardar la clase', 'error');
+      }
+    }
+
+    async function toggleTaskComplete(taskId) {
+      const task = tasks.find(t => t.__backendId === taskId);
+      if (!task || isLoading) return;
+
+      isLoading = true;
+      const result = await window.dataSdk.update({ ...task, completed: !task.completed });
+      isLoading = false;
+
+      if (!result?.isOk) {
+        showToast('Error al actualizar', 'error');
+      }
+    }
+
+    async function deleteItem() {
+      if (!itemToDelete || isLoading) return;
+
+      let item;
+      if (deleteType === 'task') {
+        item = tasks.find(t => t.__backendId === itemToDelete);
+      } else {
+        item = classes.find(c => c.__backendId === itemToDelete);
+      }
+
+      if (!item) return;
+
+      isLoading = true;
+      document.getElementById('confirm-delete-btn').textContent = 'Eliminando...';
+      document.getElementById('confirm-delete-btn').disabled = true;
+
+      const result = await window.dataSdk.delete(item);
+
+      isLoading = false;
+      document.getElementById('confirm-delete-btn').textContent = 'Eliminar';
+      document.getElementById('confirm-delete-btn').disabled = false;
+
+      if (result?.isOk) {
+        showToast('Elemento eliminado');
+        closeDeleteModal();
+        if (deleteType === 'class') {
+          closeViewClassModal();
+        }
+      } else {
+        showToast('Error al eliminar', 'error');
+      }
+    }
+
+    // Data handler
+    const dataHandler = {
+      onDataChanged(data) {
+        // Separate tasks and classes based on data structure
+        tasks = data.filter(d => (d.title || d.task_name) && d.date) || [];
+        classes = data.filter(d => d.class_name && !d.date) || [];
+        
+        renderWeekGrid();
+        renderCalendar();
+        renderSelectedDayTasks();
+        renderClasses();
+      }
+    };
+
+    // Config change handler
+    async function onConfigChange(config) {
+      document.getElementById('board-title').textContent = config.board_title || defaultConfig.board_title;
+      document.getElementById('week-label').textContent = config.week_label || defaultConfig.week_label;
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (value) => { config.primary_color = value; window.elementSdk.setConfig({ primary_color: value }); }
+          },
+          {
+            get: () => config.secondary_color || defaultConfig.secondary_color,
+            set: (value) => { config.secondary_color = value; window.elementSdk.setConfig({ secondary_color: value }); }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => { config.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+          },
+          {
+            get: () => config.accent_color || defaultConfig.accent_color,
+            set: (value) => { config.accent_color = value; window.elementSdk.setConfig({ accent_color: value }); }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => { config.surface_color = value; window.elementSdk.setConfig({ surface_color: value }); }
+          }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['board_title', config.board_title || defaultConfig.board_title],
+        ['week_label', config.week_label || defaultConfig.week_label]
+      ]);
+    }
+
+    // Initialize
+    async function init() {
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities,
+          mapToEditPanelValues
+        });
+      }
+
+      // Initialize Data SDK
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result?.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+
+      // Tab navigation
+      document.getElementById('tab-planner').addEventListener('click', () => {
+        document.getElementById('planner-view').classList.remove('hidden');
+        document.getElementById('classes-view').classList.add('hidden');
+        document.getElementById('tab-planner').classList.add('border-violet-500');
+        document.getElementById('tab-classes').classList.remove('border-violet-500');
+      });
+
+      document.getElementById('tab-classes').addEventListener('click', () => {
+        document.getElementById('planner-view').classList.add('hidden');
+        document.getElementById('classes-view').classList.remove('hidden');
+        document.getElementById('tab-planner').classList.remove('border-violet-500');
+        document.getElementById('tab-classes').classList.add('border-violet-500');
+      });
+
+      // View modal tabs
+      document.querySelectorAll('.view-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tabName = btn.id.replace('view-tab-', '');
+          switchViewTab(tabName);
+        });
+      });
+
+      // Edit modal tabs
+      document.querySelectorAll('.edit-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tabName = btn.id.replace('edit-tab-', '');
+          switchEditTab(tabName);
+        });
+      });
+
+      // Class task button
+      document.getElementById('add-class-task-btn').addEventListener('click', (e) => {
+        e.preventDefault();
+        addClassTaskModal();
+      });
+
+      // Task Modal
+      document.getElementById('add-task-btn').addEventListener('click', () => openTaskModal());
+      document.getElementById('cancel-btn').addEventListener('click', closeTaskModal);
+      document.getElementById('task-form').addEventListener('submit', saveTask);
+
+      // Class Modal
+      document.getElementById('add-class-btn').addEventListener('click', () => openClassModal());
+      document.getElementById('cancel-class-btn').addEventListener('click', closeClassModal);
+      document.getElementById('class-form').addEventListener('submit', saveClass);
+
+      // View Class Modal
+      document.getElementById('close-view-class').addEventListener('click', closeViewClassModal);
+      document.getElementById('edit-class-btn').addEventListener('click', () => {
+        const classItem = classes.find(c => c.__backendId === currentViewClassId);
+        if (classItem) {
+          closeViewClassModal();
+          openClassModal(classItem);
+        }
+      });
+
+      document.getElementById('delete-class-btn').addEventListener('click', () => {
+        openDeleteModal('class', currentViewClassId);
+      });
+
+      // Delete Modal
+      document.getElementById('cancel-delete-btn').addEventListener('click', closeDeleteModal);
+      document.getElementById('confirm-delete-btn').addEventListener('click', deleteItem);
+
+      // Color selection
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedColor = btn.dataset.color;
+          updateColorSelection();
+        });
+      });
+
+      document.querySelectorAll('.class-color-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedClassColor = btn.dataset.classColor;
+          updateClassColorSelection();
+        });
+      });
+
+      // Week navigation
+      document.getElementById('prev-week').addEventListener('click', () => {
+        currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+        renderWeekGrid();
+      });
+
+      document.getElementById('next-week').addEventListener('click', () => {
+        currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+        renderWeekGrid();
+      });
+
+      // Month navigation
+      document.getElementById('prev-month').addEventListener('click', () => {
+        currentMonth.setMonth(currentMonth.getMonth() - 1);
+        renderCalendar();
+      });
+
+      document.getElementById('next-month').addEventListener('click', () => {
+        currentMonth.setMonth(currentMonth.getMonth() + 1);
+        renderCalendar();
+      });
+
+      // Close modals on overlay click
+      document.getElementById('task-modal').querySelector('.modal-overlay').addEventListener('click', closeTaskModal);
+      document.getElementById('class-modal').querySelector('.modal-overlay').addEventListener('click', closeClassModal);
+      document.getElementById('view-class-modal').querySelector('.modal-overlay').addEventListener('click', closeViewClassModal);
+      document.getElementById('delete-modal').querySelector('.modal-overlay').addEventListener('click', closeDeleteModal);
+
+      // Initial render
+      renderWeekGrid();
+      renderCalendar();
+      renderSelectedDayTasks();
+      renderClasses();
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9bbf7b5ad3f8a683',t:'MTc2ODA4Mjc4OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
